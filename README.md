@@ -105,14 +105,34 @@ Credits: Thanks to [Rytilahti](https://github.com/rytilahti/python-miio) for all
 
 ## Install
 
-You can install this custom component via [HACS](https://hacs.xyz/). Search for 'Xiaomi Mi Smart Pedestal Fan Integration' at the integration page of HACS. Alternatively, you can install it manually by copying the custom_components folder to your Home Assistant configuration folder.
-
-As next step you have to setup the custom component at your `configuration.yaml`. This custom component doesn't provide a `config-flow` right now. A restart of Home Assistant is required afterwards.
+You can install this custom component via [HACS](https://hacs.xyz/). Search for 'Xiaomi Mi Smart Pedestal Fan Integration' at the integration page of HACS. Alternatively, you can install it manually by copying the custom_components folder to your Home Assistant configuration folder. Restart Home Assistant afterwards.
 
 ## Setup
 
+Go to **Settings → Devices & services → Add integration** and search for **Xiaomi Mi Smart Pedestal Fan**. Fans in the local network are also discovered automatically. Choose how to add the fan:
+
+- **Log in to the Xiaomi account with a QR code (recommended)**: scan the code with the Xiaomi Home (Mi Home) app and confirm the login. The fans of all homes and regions of the account are listed; pick one and its IP address, token and model are filled in automatically.
+- **Log in to the Xiaomi account with e-mail and password**: same, with the e-mail verification code if Xiaomi asks for it. The password is not stored.
+- **Enter the IP address and token manually**: if you already know the token. The model is detected automatically.
+
+The IP address and the token can be changed later with **Reconfigure**, and a discovered fan with a new IP address is updated automatically. The options contain the polling interval, the number of failed polls before the fan is shown unavailable (`retries`) and the preset mode override.
+
+Besides the fan entity, the device gets entities for the features of the model:
+
+- **Speed** (number, %): the current speed, 0 while the fan is off, so its history shows how fast the fan ran; setting it turns the fan on, changes the speed or turns it off.
+- **Turn left / Turn right** (buttons): turn the fan head by one step, like the arrows in the Xiaomi Home app. Every press counts, also several presses to the same side. The direction control of the fan dialog is shown as **Turn** with **Left / Right** and repeats as well.
+- Switches for oscillation, natural wind, child lock, buzzer, LED, ionizer, evaporative cooling or vertical oscillation.
+- Selects for the oscillation angles and the LED brightness, a number for the off timer.
+- Sensors for temperature, humidity, battery, operating time, charging state and the last pressed button, binary sensors for the water tank and the power supply, where the model reports them.
+
+All texts are available in English and Czech.
+
+### Migration from configuration.yaml
+
+An existing YAML configuration is imported automatically on the next start. The fan entity keeps its entity ID, attributes and preset modes and the `xiaomi_miio_fan.fan_*` services work as before, so automations do not need any change. Afterwards a repair notice asks you to remove the YAML entry.
+
 ```yaml
-# configuration.yaml
+# configuration.yaml (deprecated, imported into the UI)
 
 fan:
   - platform: xiaomi_miio_fan
@@ -126,6 +146,7 @@ Configuration variables:
 - **token** (*Required*): The API token of your fan.
 - **name** (*Optional*): The name of your fan.
 - **model** (*Optional*): The model of your device. This setting can be used to bypass the device model detection and is recommended if your device isn't always available.
+- **retries** (*Optional*): Failed polls before the fan is shown unavailable (default 20).
 - **preset_modes_override** (*Optional*): Overrides the list of preset modes. Can be used to suppress the preset mode switches at homekit by passing an empty list (`preset_modes_override: []`).
 
 ## Platform services
