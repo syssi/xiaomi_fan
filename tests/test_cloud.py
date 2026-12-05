@@ -109,6 +109,10 @@ class FakeXiaomi:
                     "Location": STS,
                 },
             )
+        if path == "/qr.png":
+            response = _response(text="PNG")
+            response.headers["Content-Type"] = "image/png"
+            return response
         if path == "/longPolling/loginUrl":
             return _response(
                 text=_json(
@@ -220,7 +224,7 @@ def test_qr_login(server: FakeXiaomi) -> None:
     """The QR code login returns the session after the confirmation."""
     cloud = XiaomiCloud()
     qr = cloud.qr_start()
-    assert qr.image_url == "https://account.xiaomi.com/qr.png"
+    assert qr.image_url == "data:image/png;base64," + base64.b64encode(b"PNG").decode()
     assert qr.login_url == "https://account.xiaomi.com/login"
     cloud.qr_wait()
     assert cloud.logged_in

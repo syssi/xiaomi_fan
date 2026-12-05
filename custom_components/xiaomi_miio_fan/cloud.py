@@ -452,8 +452,23 @@ class XiaomiCloud:
         timeout = int(data.get("timeout") or 300)
         self._qr_deadline = time.monotonic() + timeout
         return QrLogin(
-            image_url=data["qr"], login_url=data["loginUrl"], timeout=timeout
+            image_url=self._qr_image(data["qr"]),
+            login_url=data["loginUrl"],
+            timeout=timeout,
         )
+
+    def _qr_image(self, url: str) -> str:
+        """Return the QR code as data URL, so the browser needs no cookies."""
+        try:
+            response = self._session.get(url, timeout=REQUEST_TIMEOUT)
+        except requests.RequestException as err:
+            _LOGGER.debug("Unable to download the QR code: %s", err)
+            return url
+        content_type = response.headers.get("Content-Type", "image/png").split(";")[0]
+        if response.status_code != 200 or not content_type.startswith("image/"):
+            return url
+        encoded = base64.b64encode(response.content).decode()
+        return f"data:{content_type};base64,{encoded}"
 
     def qr_wait(self) -> None:
         """Block until the QR code login is confirmed, raise when it expires."""
