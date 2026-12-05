@@ -1,11 +1,39 @@
 {
   "domain": "xiaomi_miio_fan",
   "name": "Xiaomi Mi Smart Pedestal Fan",
-  "codeowners": ["@syssi"],
+  "codeowners": [
+    "@syssi"
+  ],
+  "config_flow": true,
   "dependencies": [],
   "documentation": "https://github.com/syssi/xiaomi_fan",
+  "integration_type": "device",
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/syssi/xiaomi_fan/issues",
-  "requirements": ["construct>=2.10.68", "python-miio>=0.5.12"],
-  "version": "2026.8.0.0"
+  "loggers": [
+    "miio"
+  ],
+  "requirements": [
+    "construct>=2.10.68",
+    "python-miio>=0.5.12"
+  ],
+  "version": "2026.12.0.0",
+  "zeroconf": [
+    {
+      "type": "_miio._udp.local.",
+      "name": "dmaker-fan*"
+    },
+    {
+      "type": "_miio._udp.local.",
+      "name": "zhimi-fan*"
+    },
+    {
+      "type": "_miio._udp.local.",
+      "name": "xiaomi-fan*"
+    },
+    {
+      "type": "_miio._udp.local.",
+      "name": "leshow-fan*"
+    }
+  ]
 }

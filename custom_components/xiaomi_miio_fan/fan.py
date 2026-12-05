@@ -4,14 +4,14 @@ For more details about this platform, please refer to the documentation
 https://home-assistant.io/components/fan.xiaomi_miio/
 """
 
-import asyncio
 from enum import Enum
-from functools import partial
+from functools import partial, wraps
 import logging
 import math
 from typing import Any
 
 from homeassistant.components.fan import PLATFORM_SCHEMA, FanEntity, FanEntityFeature
+from homeassistant.config_entries import SOURCE_IMPORT
 from homeassistant.const import (
     ATTR_ENTITY_ID,
     ATTR_MODE,
@@ -19,7 +19,9 @@ from homeassistant.const import (
     CONF_NAME,
     CONF_TOKEN,
 )
-from homeassistant.exceptions import PlatformNotReady
+from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import issue_registry as ir
 import homeassistant.helpers.config_validation as cv
 from homeassistant.util.percentage import (
     ordered_list_item_to_percentage,
@@ -27,7 +29,7 @@ from homeassistant.util.percentage import (
     percentage_to_ranged_value,
     ranged_value_to_percentage,
 )
-from miio import Device, DeviceException, Fan, Fan1C, FanLeshow, FanMiot, FanP5
+from miio import DeviceException, Fan, Fan1C, FanLeshow, FanMiot, FanP5
 from miio.fan_common import FanException
 from miio.fan_common import LedBrightness as FanLedBrightness
 from miio.fan_common import MoveDirection as FanMoveDirection
@@ -38,87 +40,57 @@ from miio.integrations.fan.leshow.fan_leshow import (
 from miio.miot_device import DeviceStatus, MiotDevice
 import voluptuous as vol
 
+from .const import (
+    CONF_MODEL,
+    CONF_PRESET_MODES_OVERRIDE,
+    CONF_RETRIES,
+    CONF_SCAN_INTERVAL,
+    DEFAULT_NAME,
+    DEFAULT_RETRIES,
+    DOMAIN,
+    MODEL_FAN_1C,
+    MODEL_FAN_2LITE,
+    MODEL_FAN_LESHOW_SS4,
+    MODEL_FAN_LESHOW_SS310,
+    MODEL_FAN_P5,
+    MODEL_FAN_P8,
+    MODEL_FAN_P9,
+    MODEL_FAN_P10,
+    MODEL_FAN_P11,
+    MODEL_FAN_P15,
+    MODEL_FAN_P18,
+    MODEL_FAN_P28,
+    MODEL_FAN_P30,
+    MODEL_FAN_P33,
+    MODEL_FAN_P39,
+    MODEL_FAN_P43,
+    MODEL_FAN_P44,
+    MODEL_FAN_P45,
+    MODEL_FAN_P51,
+    MODEL_FAN_P70,
+    MODEL_FAN_P76,
+    MODEL_FAN_P85,
+    MODEL_FAN_SA1,
+    MODEL_FAN_V2,
+    MODEL_FAN_V3,
+    MODEL_FAN_XIAOMI_P30,
+    MODEL_FAN_ZA1,
+    MODEL_FAN_ZA3,
+    MODEL_FAN_ZA4,
+    MODEL_FAN_ZA5,
+    SUPPORTED_MODELS,
+)
+
 _LOGGER = logging.getLogger(__name__)
 
-DEFAULT_NAME = "Xiaomi Miio Fan"
-DEFAULT_RETRIES = 20
 DATA_KEY = "fan.xiaomi_miio_fan"
-DOMAIN = "xiaomi_miio_fan"
-
-CONF_MODEL = "model"
-CONF_RETRIES = "retries"
-CONF_PRESET_MODES_OVERRIDE = "preset_modes_override"
-
-MODEL_FAN_V2 = "zhimi.fan.v2"  # Pedestal Fan Fan V2
-MODEL_FAN_V3 = "zhimi.fan.v3"  # Pedestal Fan Fan V3
-MODEL_FAN_SA1 = "zhimi.fan.sa1"  # Pedestal Fan Fan SA1
-MODEL_FAN_ZA1 = "zhimi.fan.za1"  # Pedestal Fan Fan ZA1
-MODEL_FAN_ZA3 = "zhimi.fan.za3"  # Pedestal Fan Fan ZA3
-MODEL_FAN_ZA4 = "zhimi.fan.za4"  # Pedestal Fan Fan ZA4
-MODEL_FAN_ZA5 = "zhimi.fan.za5"  # Smartmi Standing Fan 3
-MODEL_FAN_P5 = "dmaker.fan.p5"  # Pedestal Fan Fan P5
-MODEL_FAN_P8 = "dmaker.fan.p8"  # Pedestal Fan Fan P8
-MODEL_FAN_P9 = "dmaker.fan.p9"  # Pedestal Fan Fan P9
-MODEL_FAN_P10 = "dmaker.fan.p10"  # Pedestal Fan Fan P10
-MODEL_FAN_P11 = "dmaker.fan.p11"  # Mijia Pedestal Fan
-MODEL_FAN_P15 = "dmaker.fan.p15"  # Pedestal Fan Fan P15
-MODEL_FAN_P18 = "dmaker.fan.p18"  # Mi Smart Standing Fan 2 P18
-MODEL_FAN_P30 = "dmaker.fan.p30"  # Mi Smart Standing Fan 2 P30
-MODEL_FAN_P33 = "dmaker.fan.p33"  # Mi Smart Standing Fan Pro 2
-MODEL_FAN_P39 = "dmaker.fan.p39"  # Smart Tower Fan
-MODEL_FAN_P45 = "xiaomi.fan.p45"  # Xiaomi Smart Tower Fan 2 (BHR8846EU)
-MODEL_FAN_XIAOMI_P30 = "xiaomi.fan.p30"  # Mi/Xiaomi Smart Standing Fan 2 P30
-MODEL_FAN_P76 = "xiaomi.fan.p76"  # Xiaomi Smart Standing Air Circulation Fan
-MODEL_FAN_P70 = "xiaomi.fan.p70"  # Smart Desktop Air Circulation Fan
-MODEL_FAN_P85 = "xiaomi.fan.p85"  # Xiaomi Smart Standing Fan Pro Slim
-MODEL_FAN_P43 = "xiaomi.fan.p43"  # Xiaomi Smart Standing Fan Pro Slim 2
-MODEL_FAN_P44 = "dmaker.fan.p44"  # Mijia Smart Evaporative Cooling Fan
-MODEL_FAN_P51 = "xiaomi.fan.p51"  # Xiaomi Smart Standing Air Circulation Fan / Mijia Circulation Fan
-MODEL_FAN_P28 = "dmaker.fan.p28"
-MODEL_FAN_2LITE = "xiaomi.fan.2lite"  # Mi Smart Standing Fan 2 Lite
-MODEL_FAN_LESHOW_SS4 = "leshow.fan.ss4"
-MODEL_FAN_LESHOW_SS310 = "leshow.fan.ss310"
-MODEL_FAN_1C = "dmaker.fan.1c"  # Pedestal Fan Fan 1C
 
 PLATFORM_SCHEMA = PLATFORM_SCHEMA.extend(
     {
         vol.Required(CONF_HOST): cv.string,
         vol.Required(CONF_TOKEN): vol.All(cv.string, vol.Length(min=32, max=32)),
         vol.Optional(CONF_NAME, default=DEFAULT_NAME): cv.string,
-        vol.Optional(CONF_MODEL): vol.In(
-            [
-                MODEL_FAN_V2,
-                MODEL_FAN_V3,
-                MODEL_FAN_SA1,
-                MODEL_FAN_ZA1,
-                MODEL_FAN_ZA3,
-                MODEL_FAN_ZA4,
-                MODEL_FAN_ZA5,
-                MODEL_FAN_P5,
-                MODEL_FAN_P8,
-                MODEL_FAN_P9,
-                MODEL_FAN_P10,
-                MODEL_FAN_P11,
-                MODEL_FAN_P15,
-                MODEL_FAN_P18,
-                MODEL_FAN_P30,
-                MODEL_FAN_XIAOMI_P30,
-                MODEL_FAN_P33,
-                MODEL_FAN_P39,
-                MODEL_FAN_P45,
-                MODEL_FAN_P76,
-                MODEL_FAN_P70,
-                MODEL_FAN_P85,
-                MODEL_FAN_P43,
-                MODEL_FAN_P44,
-                MODEL_FAN_P51,
-                MODEL_FAN_P28,
-                MODEL_FAN_2LITE,
-                MODEL_FAN_LESHOW_SS4,
-                MODEL_FAN_LESHOW_SS310,
-                MODEL_FAN_1C,
-            ]
-        ),
+        vol.Optional(CONF_MODEL): vol.In(SUPPORTED_MODELS),
         vol.Optional(CONF_RETRIES, default=DEFAULT_RETRIES): cv.positive_int,
         vol.Optional(CONF_PRESET_MODES_OVERRIDE, default=None): vol.Any(
             None, [cv.string]
@@ -843,37 +815,20 @@ def _filter_request_fields(req):
     return {k: v for k, v in req.items() if k in ["did", "siid", "piid"]}
 
 
-# pylint: disable=unused-argument
-async def async_setup_platform(hass, config, async_add_entities, discovery_info=None):
-    """Set up the miio fan device from config."""
-    if DATA_KEY not in hass.data:
-        hass.data[DATA_KEY] = {}
+def create_fan_entity(
+    name: str,
+    host: str,
+    token: str,
+    model: str,
+    unique_id: str | None,
+    *,
+    retries: int = DEFAULT_RETRIES,
+    preset_modes_override: list[str] | None = None,
+) -> "XiaomiGenericDevice | None":
+    """Create the fan entity matching the device model.
 
-    host = config[CONF_HOST]
-    token = config[CONF_TOKEN]
-    name = config[CONF_NAME]
-    model = config.get(CONF_MODEL)
-    retries = config[CONF_RETRIES]
-    preset_modes_override = config.get(CONF_PRESET_MODES_OVERRIDE)
-
-    _LOGGER.info("Initializing with host %s (token %s...)", host, token[:5])
-    unique_id = None
-
-    if model is None:
-        try:
-            miio_device = Device(host, token)
-            device_info = await hass.async_add_executor_job(miio_device.info)
-            model = device_info.model
-            unique_id = f"{model}-{device_info.mac_address}"
-            _LOGGER.info(
-                "%s %s %s detected",
-                model,
-                device_info.firmware_version,
-                device_info.hardware_version,
-            )
-        except DeviceException as ex:
-            raise PlatformNotReady from ex
-
+    Returns None for unsupported models.
+    """
     if model in [
         MODEL_FAN_V2,
         MODEL_FAN_V3,
@@ -991,48 +946,157 @@ async def async_setup_platform(hass, config, async_add_entities, discovery_info=
             "and provide the following data: %s",
             model,
         )
-        return False
+        return None
 
-    hass.data[DATA_KEY][host] = device
-    async_add_entities([device], update_before_add=True)
+    return device
 
-    async def async_service_handler(service):
-        """Map services to methods on XiaomiFan."""
-        method = SERVICE_TO_METHOD.get(service.service)
-        params = {
-            key: value for key, value in service.data.items() if key != ATTR_ENTITY_ID
-        }
-        entity_ids = service.data.get(ATTR_ENTITY_ID)
-        if entity_ids:
-            devices = [
-                device
-                for device in hass.data[DATA_KEY].values()
-                if device.entity_id in entity_ids
-            ]
-        else:
-            devices = hass.data[DATA_KEY].values()
 
-        update_tasks = []
-        for device in devices:
-            if not hasattr(device, method["method"]):
-                continue
-            await getattr(device, method["method"])(**params)
-            update_tasks.append(asyncio.create_task(device.async_update_ha_state(True)))
+# pylint: disable=unused-argument
+async def async_setup_platform(hass, config, async_add_entities, discovery_info=None):
+    """Import a fan configured in configuration.yaml into a config entry.
 
-        if update_tasks:
-            await asyncio.wait(update_tasks)
-
-    for air_purifier_service, air_purifier_method in SERVICE_TO_METHOD.items():
-        schema = air_purifier_method.get("schema", AIRPURIFIER_SERVICE_SCHEMA)
-        hass.services.async_register(
-            DOMAIN, air_purifier_service, async_service_handler, schema=schema
+    The fan keeps working as before (same entity, services and attributes),
+    but it is set up from the UI config entry from now on.
+    """
+    import_data = {
+        key: value
+        for key, value in config.items()
+        if key
+        in (
+            CONF_HOST,
+            CONF_TOKEN,
+            CONF_NAME,
+            CONF_MODEL,
+            CONF_RETRIES,
+            CONF_PRESET_MODES_OVERRIDE,
         )
+    }
+    if (scan_interval := config.get(CONF_SCAN_INTERVAL)) is not None:
+        import_data[CONF_SCAN_INTERVAL] = int(scan_interval.total_seconds())
+
+    hass.async_create_task(_async_import_yaml(hass, import_data), eager_start=True)
+
+
+async def _async_import_yaml(hass: HomeAssistant, import_data: dict) -> None:
+    """Run the import flow and inform the user about the result."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_IMPORT}, data=import_data
+    )
+    host = import_data[CONF_HOST]
+    name = import_data.get(CONF_NAME, DEFAULT_NAME)
+    if (
+        result["type"] is FlowResultType.CREATE_ENTRY
+        or result.get("reason") == "already_configured"
+    ):
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            f"deprecated_yaml_{host}",
+            is_fixable=False,
+            is_persistent=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="deprecated_yaml",
+            translation_placeholders={"name": name, "host": host},
+        )
+        return
+
+    _LOGGER.error(
+        "Importing the YAML configuration of %s (%s) failed: %s",
+        name,
+        host,
+        result.get("reason"),
+    )
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        f"deprecated_yaml_import_failed_{host}",
+        is_fixable=False,
+        is_persistent=False,
+        severity=ir.IssueSeverity.ERROR,
+        translation_key="deprecated_yaml_import_failed",
+        translation_placeholders={
+            "name": name,
+            "host": host,
+            "reason": str(result.get("reason")),
+        },
+    )
+
+
+async def async_setup_entry(hass, entry, async_add_entities):
+    """Add the fan entity of a config entry."""
+    async_add_entities([entry.runtime_data.fan])
+
+
+def _refresh_after_command(func):
+    """Refresh the state after a command called by Home Assistant.
+
+    The legacy platform polled and Home Assistant refreshed it right after a
+    fan service call. With the config entry the integration polls on its own,
+    so the refresh after a command is done here, with the same semantics.
+    """
+    if getattr(func, "_xiaomi_refresh_wrapped", False):
+        return func
+
+    @wraps(func)
+    async def wrapper(self, *args, **kwargs):
+        self._command_depth += 1
+        try:
+            return await func(self, *args, **kwargs)
+        finally:
+            self._command_depth -= 1
+            if self._command_depth == 0 and self._runtime is not None:
+                await self._runtime.async_refresh()
+
+    wrapper._xiaomi_refresh_wrapped = True
+    return wrapper
+
+
+_COMMANDS_CALLED_BY_HA = (
+    "async_turn_on",
+    "async_turn_off",
+    "async_set_percentage",
+    "async_set_preset_mode",
+    "async_set_direction",
+    "async_oscillate",
+)
 
 
 class XiaomiGenericDevice(FanEntity):
     """Representation of a generic Xiaomi device."""
 
     _enable_turn_on_off_backwards_compatibility = False
+
+    # Set when the entity belongs to a config entry (see attach_to_entry).
+    _runtime = None
+    _command_depth = 0
+    _command_failed = False
+
+    def __init_subclass__(cls, **kwargs):
+        """Refresh the state after the fan commands of all device classes."""
+        super().__init_subclass__(**kwargs)
+        for method_name in _COMMANDS_CALLED_BY_HA:
+            if method_name in cls.__dict__:
+                setattr(
+                    cls, method_name, _refresh_after_command(cls.__dict__[method_name])
+                )
+
+    def attach_to_entry(self, runtime, device_info) -> None:
+        """Bind the entity to a config entry and its device.
+
+        The entity is then polled by the integration together with the other
+        entities of the device and named after the device.
+        """
+        self._runtime = runtime
+        self._attr_has_entity_name = True
+        self._attr_device_info = device_info
+
+    async def async_added_to_hass(self) -> None:
+        """Write the state whenever the integration fetched new data."""
+        await super().async_added_to_hass()
+        if self._runtime is not None:
+            self.async_on_remove(
+                self._runtime.async_add_listener(self.async_write_ha_state)
+            )
 
     def __init__(self, name, device, model, unique_id, retries, preset_modes_override):
         """Initialize the generic Xiaomi device."""
@@ -1057,8 +1121,8 @@ class XiaomiGenericDevice(FanEntity):
 
     @property
     def should_poll(self):
-        """Poll the device."""
-        return True
+        """Poll the device, unless the integration polls it (config entry)."""
+        return self._runtime is None
 
     @property
     def unique_id(self):
@@ -1068,6 +1132,9 @@ class XiaomiGenericDevice(FanEntity):
     @property
     def name(self):
         """Return the name of the device if any."""
+        if self._runtime is not None:
+            # The main entity of the device carries the device name.
+            return None
         return self._name
 
     @property
@@ -1104,13 +1171,16 @@ class XiaomiGenericDevice(FanEntity):
 
             return result == SUCCESS
         except FanException as exc:
-            _LOGGER.warning(mask_error, exc)
+            _LOGGER.warning("%s %s", mask_error, exc)
+            self._command_failed = True
             return False
         except DeviceException as exc:
-            _LOGGER.error(mask_error, exc)
+            _LOGGER.error("%s %s", mask_error, exc)
             self._available = False
+            self._command_failed = True
             return False
 
+    @_refresh_after_command
     async def async_turn_on(
         self,
         percentage: int | None = None,
@@ -1137,6 +1207,7 @@ class XiaomiGenericDevice(FanEntity):
         self._state = True
         self._skip_update = True
 
+    @_refresh_after_command
     async def async_turn_off(self, **kwargs) -> None:
         """Turn the device off."""
         result = await self._try_command(
@@ -1973,7 +2044,7 @@ class XiaomiFanZA5(XiaomiFan):
             self._available = True
             self._percentage = state.fan_speed
             self._oscillate = state.swing_mode
-            self._natural_mode = state.mode == FanOperationMode.Nature
+            self._natural_mode = state.mode == OperationModeFanZA5.Nature.name
             self._state = state.power
 
             for preset_mode, speed_range in FAN_PRESET_MODES.items():
@@ -2453,7 +2524,7 @@ class XiaomiFanP33(XiaomiFanMiot):
             self._available = True
             self._percentage = state.percentage
             self._oscillate = state.oscillate
-            self._natural_mode = state.mode == OperationModeFanP33.Nature
+            self._natural_mode = state.mode == OperationModeFanP33.Nature.name
             self._state = state.power
 
             for preset_mode, speed_range in FAN_PRESET_MODES.items():
@@ -2779,7 +2850,7 @@ class XiaomiFanP39(XiaomiFanMiot):
             self._available = True
             self._percentage = state.fan_speed
             self._oscillate = state.oscillate
-            self._natural_mode = state.mode == OperationModeFanP39.Nature
+            self._natural_mode = state.mode == OperationModeFanP39.Nature.name
             self._state = state.power
 
             for preset_mode, speed_range in FAN_PRESET_MODES.items():
@@ -4868,6 +4939,10 @@ class Fan2Lite(MiotDevice):
     def set_light(self, light: bool):
         """Set indicator state."""
         return self.set_property("led", light)
+
+    def set_led(self, led: bool):
+        """Set indicator state through the common fan LED interface."""
+        return self.set_light(led)
 
     def set_mode(self, mode: OperationModeFan2Lite):
         """Set mode."""
