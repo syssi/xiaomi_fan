@@ -130,8 +130,8 @@
           "direction": {
             "name": "Turn",
             "state": {
-              "forward": "Right",
-              "reverse": "Left"
+              "forward": "Left",
+              "reverse": "Right"
             }
           }
         }

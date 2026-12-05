@@ -19,6 +19,8 @@ if TYPE_CHECKING:
 
 PARALLEL_UPDATES = 0
 
+MIRRORED = {"left": "right", "right": "left"}
+
 BUTTONS: tuple[ButtonEntityDescription, ...] = (
     ButtonEntityDescription(key="turn_left", translation_key="turn_left"),
     ButtonEntityDescription(key="turn_right", translation_key="turn_right"),
@@ -73,5 +75,9 @@ class XiaomiFanTurnButton(XiaomiFanEntity, ButtonEntity):
     async def async_press(self) -> None:
         """Turn the fan."""
         direction = self.entity_description.key.removeprefix("turn_")
+        if self._method == "async_set_direction":
+            # The move direction of these fans is seen from the fan, the
+            # buttons from the user in front of it (verified on P18).
+            direction = MIRRORED[direction]
         turn = getattr(self.fan, self._method)
         await self._async_command(lambda: turn(direction))

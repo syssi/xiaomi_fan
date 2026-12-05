@@ -381,11 +381,12 @@ async def test_turn_steps_repeat(hass: HomeAssistant, fake_fan) -> None:
             {ATTR_ENTITY_ID: "button.ventilator_turn_left"},
             blocking=True,
         )
+    # Left as seen from the front is the fan's own right (2).
     assert [w for w in fake_fan.writes if w[0] == "set_move"] == [
         ("set_move", 0),
-        ("set_move", 1),
+        ("set_move", 2),
         ("set_move", 0),
-        ("set_move", 1),
+        ("set_move", 2),
     ]
 
     # The direction control of the fan dialog repeats as well.
@@ -415,7 +416,7 @@ async def test_turn_steps_repeat(hass: HomeAssistant, fake_fan) -> None:
         {ATTR_ENTITY_ID: "button.ventilator_turn_right"},
         blocking=True,
     )
-    assert fake_fan.writes == [("swing_mode", False), ("set_move", 0), ("set_move", 2)]
+    assert fake_fan.writes == [("swing_mode", False), ("set_move", 0), ("set_move", 1)]
 
 
 async def test_command_failure(hass: HomeAssistant, fake_fan) -> None:

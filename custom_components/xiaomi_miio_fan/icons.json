@@ -10,8 +10,8 @@
           "direction": {
             "default": "mdi:rotate-3d-variant",
             "state": {
-              "forward": "mdi:arrow-right-bold",
-              "reverse": "mdi:arrow-left-bold"
+              "forward": "mdi:arrow-left-bold",
+              "reverse": "mdi:arrow-right-bold"
             }
           }
         }

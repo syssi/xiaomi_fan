@@ -130,8 +130,8 @@
           "direction": {
             "name": "Natočení",
             "state": {
-              "forward": "Doprava",
-              "reverse": "Doleva"
+              "forward": "Doleva",
+              "reverse": "Doprava"
             }
           }
         }
