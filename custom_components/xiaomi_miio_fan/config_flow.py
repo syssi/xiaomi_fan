@@ -96,7 +96,7 @@ def _password_selector() -> TextSelector:
     return TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 
 
-class XiaomiFanConfigFlow(ConfigFlow, domain=DOMAIN):
+class XiaomiFanConfigFlow(ConfigFlow, domain=DOMAIN):  # type: ignore[call-arg]
     """Add a Xiaomi fan from the UI."""
 
     VERSION = 1

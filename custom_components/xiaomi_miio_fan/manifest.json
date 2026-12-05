@@ -1,22 +1,15 @@
 {
   "domain": "xiaomi_miio_fan",
   "name": "Xiaomi Mi Smart Pedestal Fan",
-  "codeowners": [
-    "@syssi"
-  ],
+  "codeowners": ["@syssi"],
   "config_flow": true,
   "dependencies": [],
   "documentation": "https://github.com/syssi/xiaomi_fan",
   "integration_type": "device",
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/syssi/xiaomi_fan/issues",
-  "loggers": [
-    "miio"
-  ],
-  "requirements": [
-    "construct>=2.10.68",
-    "python-miio>=0.5.12"
-  ],
+  "loggers": ["miio"],
+  "requirements": ["construct>=2.10.68", "python-miio>=0.5.12"],
   "version": "2026.12.1.0",
   "zeroconf": [
     {
