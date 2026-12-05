@@ -124,7 +124,34 @@
     }
   },
   "entity": {
+    "fan": {
+      "fan": {
+        "state_attributes": {
+          "direction": {
+            "name": "Turn",
+            "state": {
+              "forward": "Right",
+              "reverse": "Left"
+            }
+          }
+        }
+      },
+      "fan_vertical": {
+        "state_attributes": {
+          "direction": {
+            "name": "Vertical oscillation",
+            "state": {
+              "forward": "On",
+              "reverse": "Off"
+            }
+          }
+        }
+      }
+    },
     "switch": {
+      "oscillation": {
+        "name": "Oscillation"
+      },
       "natural_mode": {
         "name": "Natural wind"
       },
@@ -164,6 +191,9 @@
       }
     },
     "number": {
+      "speed": {
+        "name": "Speed"
+      },
       "delay_off": {
         "name": "Off timer"
       },
@@ -186,6 +216,20 @@
       },
       "turn_down": {
         "name": "Turn down"
+      }
+    },
+    "sensor": {
+      "use_time": {
+        "name": "Operating time"
+      },
+      "battery_charge": {
+        "name": "Battery charging"
+      },
+      "battery_state": {
+        "name": "Battery state"
+      },
+      "button_pressed": {
+        "name": "Last pressed button"
       }
     },
     "binary_sensor": {

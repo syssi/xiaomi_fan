@@ -6,6 +6,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from homeassistant.components.fan import FanEntityFeature
 from homeassistant.components.number import (
     NumberEntity,
     NumberEntityDescription,
@@ -58,6 +59,36 @@ def _delay_off_raw(fan: XiaomiGenericDevice, minutes: int) -> int:
     return minutes
 
 
+def _speed(fan: XiaomiGenericDevice) -> float | None:
+    """Speed in percent, 0 while the fan is off."""
+    if fan.is_on is None:
+        return None
+    if not fan.is_on:
+        return 0
+    return _number(fan.percentage)
+
+
+async def _async_set_speed(fan: XiaomiGenericDevice, percentage: int) -> None:
+    if percentage <= 0:
+        await fan.async_turn_off()
+    elif fan.is_on:
+        await fan.async_set_percentage(percentage)
+    else:
+        await fan.async_turn_on(percentage=percentage)
+
+
+def _speed_optimistic(fan: XiaomiGenericDevice, percentage: int) -> None:
+    fan._state = percentage > 0
+    if percentage > 0:
+        fan._percentage = percentage
+
+
+def _speed_step(fan: XiaomiGenericDevice) -> float:
+    """One step per speed of fans with a few speeds, else 1 %."""
+    speed_count = fan.speed_count or 100
+    return 1 if speed_count >= 100 else 100 / speed_count
+
+
 @dataclass(frozen=True, kw_only=True)
 class XiaomiFanNumberDescription(NumberEntityDescription):
     """Describes a number of the fan."""
@@ -68,9 +99,25 @@ class XiaomiFanNumberDescription(NumberEntityDescription):
     optimistic_fn: Callable[[XiaomiGenericDevice, int], None]
     min_fn: Callable[[XiaomiGenericDevice], float] | None = None
     max_fn: Callable[[XiaomiGenericDevice], float] | None = None
+    step_fn: Callable[[XiaomiGenericDevice], float] | None = None
 
 
 NUMBERS: tuple[XiaomiFanNumberDescription, ...] = (
+    XiaomiFanNumberDescription(
+        key="speed",
+        translation_key="speed",
+        native_unit_of_measurement=PERCENTAGE,
+        native_min_value=0,
+        native_max_value=100,
+        mode=NumberMode.SLIDER,
+        exists_fn=lambda fan: bool(
+            (fan.supported_features or 0) & FanEntityFeature.SET_SPEED
+        ),
+        value_fn=_speed,
+        step_fn=_speed_step,
+        set_fn=_async_set_speed,
+        optimistic_fn=_speed_optimistic,
+    ),
     XiaomiFanNumberDescription(
         key="delay_off",
         translation_key="delay_off",
@@ -160,6 +207,8 @@ class XiaomiFanNumber(XiaomiFanEntity, NumberEntity):
             self._attr_native_min_value = description.min_fn(self.fan)
         if description.max_fn is not None:
             self._attr_native_max_value = description.max_fn(self.fan)
+        if description.step_fn is not None:
+            self._attr_native_step = description.step_fn(self.fan)
 
     @property
     def native_value(self) -> float | None:
@@ -168,7 +217,7 @@ class XiaomiFanNumber(XiaomiFanEntity, NumberEntity):
 
     async def async_set_native_value(self, value: float) -> None:
         """Set the value."""
-        number = int(value)
+        number = round(value)
         await self._async_command(
             lambda: self.entity_description.set_fn(self.fan, number),
             lambda: self.entity_description.optimistic_fn(self.fan, number),

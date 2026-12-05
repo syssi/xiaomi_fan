@@ -1089,6 +1089,11 @@ class XiaomiGenericDevice(FanEntity):
         self._runtime = runtime
         self._attr_has_entity_name = True
         self._attr_device_info = device_info
+        # Names the direction control of the fan dialog after what it does:
+        # turning the head, or the vertical oscillation of P70 and P76.
+        self._attr_translation_key = (
+            "fan_vertical" if isinstance(self, (XiaomiFanP70, XiaomiFanP76)) else "fan"
+        )
 
     async def async_added_to_hass(self) -> None:
         """Write the state whenever the integration fetched new data."""
@@ -1426,9 +1431,24 @@ class XiaomiFan(XiaomiGenericDevice):
 
         await self._try_command(
             "Setting move direction of the miio device failed.",
-            self._device.set_rotate,
+            self._rotate,
             FanMoveDirection(direction),
         )
+
+    def _rotate(self, direction: FanMoveDirection):
+        """Turn the fan head by one step (blocking).
+
+        The MIoT fans keep the last move direction in a property and ignore a
+        write of the same value, so only the first of several steps to the
+        same side moved the fan. Resetting the property to "none" first makes
+        every step count.
+        """
+        if isinstance(self._device, (FanMiot, FanP33, FanP39)):
+            try:
+                self._device.set_property("set_move", 0)
+            except DeviceException as exc:
+                _LOGGER.debug("Resetting the move direction failed: %s", exc)
+        return self._device.set_rotate(direction)
 
     @property
     def oscillating(self):

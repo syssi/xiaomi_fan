@@ -117,7 +117,15 @@ Go to **Settings → Devices & services → Add integration** and search for **X
 
 The IP address and the token can be changed later with **Reconfigure**, and a discovered fan with a new IP address is updated automatically. The options contain the polling interval, the number of failed polls before the fan is shown unavailable (`retries`) and the preset mode override.
 
-Besides the fan entity, the device gets entities for the features of the model, e.g. switches for the child lock, buzzer, LED, natural wind, ionizer or vertical oscillation, selects for the oscillation angles and the LED brightness, a number for the off timer, buttons to turn the fan head, and sensors for temperature, humidity and battery where the model reports them.
+Besides the fan entity, the device gets entities for the features of the model:
+
+- **Speed** (number, %): the current speed, 0 while the fan is off, so its history shows how fast the fan ran; setting it turns the fan on, changes the speed or turns it off.
+- **Turn left / Turn right** (buttons): turn the fan head by one step, like the arrows in the Xiaomi Home app. Every press counts, also several presses to the same side. The direction control of the fan dialog is shown as **Turn** with **Left / Right** and repeats as well.
+- Switches for oscillation, natural wind, child lock, buzzer, LED, ionizer, evaporative cooling or vertical oscillation.
+- Selects for the oscillation angles and the LED brightness, a number for the off timer.
+- Sensors for temperature, humidity, battery, operating time, charging state and the last pressed button, binary sensors for the water tank and the power supply, where the model reports them.
+
+All texts are available in English and Czech.
 
 ### Migration from configuration.yaml
 

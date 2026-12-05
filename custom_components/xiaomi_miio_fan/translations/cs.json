@@ -124,7 +124,34 @@
     }
   },
   "entity": {
+    "fan": {
+      "fan": {
+        "state_attributes": {
+          "direction": {
+            "name": "Natočení",
+            "state": {
+              "forward": "Doprava",
+              "reverse": "Doleva"
+            }
+          }
+        }
+      },
+      "fan_vertical": {
+        "state_attributes": {
+          "direction": {
+            "name": "Vertikální oscilace",
+            "state": {
+              "forward": "Zapnuto",
+              "reverse": "Vypnuto"
+            }
+          }
+        }
+      }
+    },
     "switch": {
+      "oscillation": {
+        "name": "Oscilace"
+      },
       "natural_mode": {
         "name": "Přirozený vítr"
       },
@@ -164,6 +191,9 @@
       }
     },
     "number": {
+      "speed": {
+        "name": "Rychlost"
+      },
       "delay_off": {
         "name": "Časovač vypnutí"
       },
@@ -186,6 +216,20 @@
       },
       "turn_down": {
         "name": "Natočit dolů"
+      }
+    },
+    "sensor": {
+      "use_time": {
+        "name": "Doba provozu"
+      },
+      "battery_charge": {
+        "name": "Nabíjení baterie"
+      },
+      "battery_state": {
+        "name": "Stav baterie"
+      },
+      "button_pressed": {
+        "name": "Poslední stisknuté tlačítko"
       }
     },
     "binary_sensor": {

@@ -153,15 +153,23 @@ async def test_entities(hass: HomeAssistant, fake_fan) -> None:
     }
     assert entities == {
         FAN,
+        "number.ventilator_speed",
+        "switch.ventilator_oscillation",
         "switch.ventilator_natural_wind",
         "switch.ventilator_child_lock",
         "switch.ventilator_buzzer",
         "switch.ventilator_led",
         "select.ventilator_oscillation_angle",
         "number.ventilator_off_timer",
+        "button.ventilator_turn_left",
+        "button.ventilator_turn_right",
     }
     # The unique ID of the YAML platform is kept.
     assert entity_registry.async_get(FAN).unique_id == f"{MODEL_FAN_P33}-{MAC}"
+    # Names the direction control of the dialog "Turn" with "Left"/"Right".
+    assert entity_registry.async_get(FAN).translation_key == "fan"
+    assert hass.states.get("number.ventilator_speed").state == "35"
+    assert hass.states.get("switch.ventilator_oscillation").state == STATE_OFF
 
     state = hass.states.get(FAN)
     assert state.state == STATE_ON
@@ -319,6 +327,95 @@ async def test_feature_entities(hass: HomeAssistant, fake_fan) -> None:
     )
     assert fake_fan.writes[-1] == ("power_off_time", 45)
     assert hass.states.get("number.ventilator_off_timer").state == "45"
+
+
+async def test_speed_number(hass: HomeAssistant, fake_fan) -> None:
+    """The speed entity shows 0 while off and turns the fan on and off."""
+    await _setup(hass)
+    speed = "number.ventilator_speed"
+
+    await hass.services.async_call(
+        "number", "set_value", {ATTR_ENTITY_ID: speed, "value": 0}, blocking=True
+    )
+    assert fake_fan.writes[-1] == ("power", False)
+    assert hass.states.get(speed).state == "0"
+    assert hass.states.get(FAN).state == STATE_OFF
+
+    await hass.services.async_call(
+        "number", "set_value", {ATTR_ENTITY_ID: speed, "value": 55}, blocking=True
+    )
+    assert fake_fan.writes[-2:] == [("power", True), ("fan_speed", 55)]
+    assert hass.states.get(speed).state == "55"
+    assert hass.states.get(FAN).state == STATE_ON
+    assert hass.states.get(FAN).attributes["percentage"] == 55
+
+    # Changes made elsewhere (e.g. by an automation) show up too.
+    await hass.services.async_call(
+        "fan", "set_percentage", {ATTR_ENTITY_ID: FAN, "percentage": 20}, blocking=True
+    )
+    assert hass.states.get(speed).state == "20"
+
+
+async def test_oscillation_switch(hass: HomeAssistant, fake_fan) -> None:
+    """Oscillation is a switch of its own."""
+    await _setup(hass)
+    await hass.services.async_call(
+        "switch",
+        "turn_on",
+        {ATTR_ENTITY_ID: "switch.ventilator_oscillation"},
+        blocking=True,
+    )
+    assert fake_fan.writes[-1] == ("swing_mode", True)
+    assert hass.states.get("switch.ventilator_oscillation").state == STATE_ON
+    assert hass.states.get(FAN).attributes["oscillating"] is True
+
+
+async def test_turn_steps_repeat(hass: HomeAssistant, fake_fan) -> None:
+    """Every press turns the fan, also several times to the same side."""
+    await _setup(hass)
+
+    for _ in range(2):
+        await hass.services.async_call(
+            "button",
+            "press",
+            {ATTR_ENTITY_ID: "button.ventilator_turn_left"},
+            blocking=True,
+        )
+    assert [w for w in fake_fan.writes if w[0] == "set_move"] == [
+        ("set_move", 0),
+        ("set_move", 1),
+        ("set_move", 0),
+        ("set_move", 1),
+    ]
+
+    # The direction control of the fan dialog repeats as well.
+    fake_fan.writes.clear()
+    for _ in range(2):
+        await hass.services.async_call(
+            "fan",
+            "set_direction",
+            {ATTR_ENTITY_ID: FAN, "direction": "forward"},
+            blocking=True,
+        )
+    assert [w for w in fake_fan.writes if w[0] == "set_move"] == [
+        ("set_move", 0),
+        ("set_move", 2),
+        ("set_move", 0),
+        ("set_move", 2),
+    ]
+    assert hass.states.get(FAN).attributes.get("direction") is None
+
+    # A step while oscillating stops the oscillation first.
+    fake_fan.state["swing_mode"] = True
+    await hass.config_entries.async_entries(DOMAIN)[0].runtime_data.async_refresh()
+    fake_fan.writes.clear()
+    await hass.services.async_call(
+        "button",
+        "press",
+        {ATTR_ENTITY_ID: "button.ventilator_turn_right"},
+        blocking=True,
+    )
+    assert fake_fan.writes == [("swing_mode", False), ("set_move", 0), ("set_move", 2)]
 
 
 async def test_command_failure(hass: HomeAssistant, fake_fan) -> None:

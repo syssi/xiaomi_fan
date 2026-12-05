@@ -83,7 +83,7 @@ def test_flow_references() -> None:
 
 
 @pytest.mark.parametrize(
-    "platform", ["switch", "select", "number", "button", "binary_sensor"]
+    "platform", ["switch", "select", "number", "button", "sensor", "binary_sensor"]
 )
 def test_entity_translation_keys(platform: str) -> None:
     """Every translation key of the entities is translated."""
@@ -91,6 +91,13 @@ def test_entity_translation_keys(platform: str) -> None:
     keys = set(re.findall(r'translation_key="(\w+)"', source))
     assert keys
     assert keys == set(STRINGS["entity"][platform])
+
+
+def test_fan_translation_keys() -> None:
+    """Both translation keys of the fan entity are translated."""
+    source = (COMPONENT / "fan.py").read_text(encoding="utf-8")
+    assert '"fan_vertical"' in source
+    assert set(STRINGS["entity"]["fan"]) == {"fan", "fan_vertical"}
 
 
 def test_services() -> None:

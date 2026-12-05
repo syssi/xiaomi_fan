@@ -6,6 +6,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from homeassistant.components.fan import FanEntityFeature
 from homeassistant.components.switch import SwitchEntity, SwitchEntityDescription
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
@@ -39,14 +40,18 @@ PARALLEL_UPDATES = 0
 class XiaomiFanSwitchDescription(SwitchEntityDescription):
     """Describes a switch of the fan."""
 
-    feature: int
+    feature: int = 0
     attribute: str | None = None
     turn_on_fn: Callable[[XiaomiGenericDevice], Awaitable[Any]]
     turn_off_fn: Callable[[XiaomiGenericDevice], Awaitable[Any]]
     is_on_fn: Callable[[XiaomiGenericDevice], bool | None] | None = None
+    exists_fn: Callable[[XiaomiGenericDevice], bool] | None = None
+    optimistic_fn: Callable[[XiaomiGenericDevice, bool], None] | None = None
 
     def exists(self, fan: XiaomiGenericDevice) -> bool:
         """Return True if the fan has this switch."""
+        if self.exists_fn is not None:
+            return self.exists_fn(fan)
         if not has_feature(fan, self.feature):
             return False
         return self.attribute is None or has_attribute(fan, self.attribute)
@@ -59,7 +64,22 @@ class XiaomiFanSwitchDescription(SwitchEntityDescription):
         return None if value is None else bool(value)
 
 
+def _set_oscillating(fan: XiaomiGenericDevice, value: bool) -> None:
+    fan._oscillate = value
+
+
 SWITCHES: tuple[XiaomiFanSwitchDescription, ...] = (
+    XiaomiFanSwitchDescription(
+        key="oscillation",
+        translation_key="oscillation",
+        exists_fn=lambda fan: bool(
+            (fan.supported_features or 0) & FanEntityFeature.OSCILLATE
+        ),
+        turn_on_fn=lambda fan: fan.async_oscillate(True),
+        turn_off_fn=lambda fan: fan.async_oscillate(False),
+        is_on_fn=lambda fan: fan.oscillating,
+        optimistic_fn=_set_oscillating,
+    ),
     XiaomiFanSwitchDescription(
         key="natural_mode",
         translation_key="natural_mode",
@@ -162,5 +182,7 @@ class XiaomiFanSwitch(XiaomiFanEntity, SwitchEntity):
         )
 
     def _set_optimistic(self, value: bool) -> None:
-        if self.entity_description.attribute:
+        if self.entity_description.optimistic_fn is not None:
+            self.entity_description.optimistic_fn(self.fan, value)
+        elif self.entity_description.attribute:
             self.fan._state_attrs[self.entity_description.attribute] = value

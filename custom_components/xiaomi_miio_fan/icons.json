@@ -1,6 +1,44 @@
 {
   "entity": {
+    "fan": {
+      "fan": {
+        "default": "mdi:fan",
+        "state": {
+          "off": "mdi:fan-off"
+        },
+        "state_attributes": {
+          "direction": {
+            "default": "mdi:rotate-3d-variant",
+            "state": {
+              "forward": "mdi:arrow-right-bold",
+              "reverse": "mdi:arrow-left-bold"
+            }
+          }
+        }
+      },
+      "fan_vertical": {
+        "default": "mdi:fan",
+        "state": {
+          "off": "mdi:fan-off"
+        },
+        "state_attributes": {
+          "direction": {
+            "default": "mdi:arrow-up-down",
+            "state": {
+              "forward": "mdi:arrow-up-down",
+              "reverse": "mdi:arrow-up-down-bold-outline"
+            }
+          }
+        }
+      }
+    },
     "switch": {
+      "oscillation": {
+        "default": "mdi:arrow-oscillating-off",
+        "state": {
+          "on": "mdi:arrow-oscillating"
+        }
+      },
       "natural_mode": {
         "default": "mdi:leaf"
       },
@@ -44,6 +82,9 @@
       }
     },
     "number": {
+      "speed": {
+        "default": "mdi:speedometer"
+      },
       "delay_off": {
         "default": "mdi:timer-outline"
       },
@@ -66,6 +107,20 @@
       },
       "turn_down": {
         "default": "mdi:arrow-down-bold"
+      }
+    },
+    "sensor": {
+      "use_time": {
+        "default": "mdi:timer-sand"
+      },
+      "battery_charge": {
+        "default": "mdi:battery-charging"
+      },
+      "battery_state": {
+        "default": "mdi:battery"
+      },
+      "button_pressed": {
+        "default": "mdi:gesture-tap-button"
       }
     },
     "binary_sensor": {

@@ -21,13 +21,12 @@ from custom_components.xiaomi_miio_fan import (
     sensor,
     switch,
 )
-from custom_components.xiaomi_miio_fan.button import BUTTONS
+from custom_components.xiaomi_miio_fan.button import BUTTONS, turn_method
 from custom_components.xiaomi_miio_fan.const import (
     MODELS_TURN_VERTICAL,
     SUPPORTED_MODELS,
 )
-from custom_components.xiaomi_miio_fan.entity import has_feature
-from custom_components.xiaomi_miio_fan.fan import FEATURE_TURN, create_fan_entity
+from custom_components.xiaomi_miio_fan.fan import create_fan_entity
 
 TOKEN = "0123456789abcdef0123456789abcdef"
 
@@ -153,16 +152,18 @@ async def test_entities_send_valid_commands(
                 f"{description.key}={value}",
                 lambda d=description, v=value: d.set_fn(fan, v),
             )
-        assert description.value_fn(fan) is not None
+        if description.key != "speed":
+            assert description.value_fn(fan) is not None
 
-    if has_feature(fan, FEATURE_TURN) and hasattr(fan, "async_turn"):
+    if (method := turn_method(fan)) is not None:
+        turn = getattr(fan, method)
         for description in BUTTONS:
             direction = description.key.removeprefix("turn_")
-            if direction in ("up", "down") and model not in MODELS_TURN_VERTICAL:
+            if direction in ("up", "down") and (
+                method != "async_turn" or model not in MODELS_TURN_VERTICAL
+            ):
                 continue
-            await _run(
-                fan, transport, description.key, lambda d=direction: fan.async_turn(d)
-            )
+            await _run(fan, transport, description.key, lambda d=direction: turn(d))
 
 
 def _entity_summary(hass: HomeAssistant, model: str) -> list[str]:
@@ -170,8 +171,8 @@ def _entity_summary(hass: HomeAssistant, model: str) -> list[str]:
     keys = [f"switch.{d.key}" for d in switch.SWITCHES if d.exists(fan)]
     keys += [f"select.{d.key}" for d in select.SELECTS if d.exists_fn(fan)]
     keys += [f"number.{d.key}" for d in number.NUMBERS if d.exists_fn(fan)]
-    if has_feature(fan, FEATURE_TURN) and hasattr(fan, "async_turn"):
-        keys += ["button.turn"]
+    if (method := turn_method(fan)) is not None:
+        keys += [f"button.turn ({method.removeprefix('async_')})"]
     keys += [
         f"sensor.{d.key}" for d in sensor.SENSORS if d.key in fan._available_attributes
     ]
