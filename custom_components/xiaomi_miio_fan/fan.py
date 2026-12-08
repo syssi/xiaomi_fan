@@ -12,6 +12,7 @@ import math
 from typing import Any
 
 from homeassistant.components.fan import PLATFORM_SCHEMA, FanEntity, FanEntityFeature
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
     ATTR_ENTITY_ID,
     ATTR_MODE,
@@ -19,8 +20,11 @@ from homeassistant.const import (
     CONF_NAME,
     CONF_TOKEN,
 )
-from homeassistant.exceptions import PlatformNotReady
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import ConfigEntryError, PlatformNotReady
 import homeassistant.helpers.config_validation as cv
+from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util.percentage import (
     ordered_list_item_to_percentage,
     percentage_to_ordered_list_item,
@@ -76,41 +80,41 @@ MODEL_FAN_2LITE = "xiaomi.fan.2lite"  # Mi Smart Standing Fan 2 Lite
 MODEL_FAN_LESHOW_SS4 = "leshow.fan.ss4"
 MODEL_FAN_1C = "dmaker.fan.1c"  # Pedestal Fan Fan 1C
 
+SUPPORTED_MODELS = (
+    MODEL_FAN_V2,
+    MODEL_FAN_V3,
+    MODEL_FAN_SA1,
+    MODEL_FAN_ZA1,
+    MODEL_FAN_ZA3,
+    MODEL_FAN_ZA4,
+    MODEL_FAN_ZA5,
+    MODEL_FAN_P5,
+    MODEL_FAN_P8,
+    MODEL_FAN_P9,
+    MODEL_FAN_P10,
+    MODEL_FAN_P11,
+    MODEL_FAN_P15,
+    MODEL_FAN_P18,
+    MODEL_FAN_P30,
+    MODEL_FAN_XIAOMI_P30,
+    MODEL_FAN_P33,
+    MODEL_FAN_P39,
+    MODEL_FAN_P45,
+    MODEL_FAN_P76,
+    MODEL_FAN_P70,
+    MODEL_FAN_P85,
+    MODEL_FAN_P43,
+    MODEL_FAN_2LITE,
+    MODEL_FAN_LESHOW_SS4,
+    MODEL_FAN_1C,
+)
+
 PLATFORM_SCHEMA = PLATFORM_SCHEMA.extend(
     {
         vol.Required(CONF_HOST): cv.string,
         vol.Required(CONF_TOKEN): vol.All(cv.string, vol.Length(min=32, max=32)),
         vol.Optional(CONF_NAME, default=DEFAULT_NAME): cv.string,
-        vol.Optional(CONF_MODEL): vol.In(
-            [
-                MODEL_FAN_V2,
-                MODEL_FAN_V3,
-                MODEL_FAN_SA1,
-                MODEL_FAN_ZA1,
-                MODEL_FAN_ZA3,
-                MODEL_FAN_ZA4,
-                MODEL_FAN_ZA5,
-                MODEL_FAN_P5,
-                MODEL_FAN_P8,
-                MODEL_FAN_P9,
-                MODEL_FAN_P10,
-                MODEL_FAN_P11,
-                MODEL_FAN_P15,
-                MODEL_FAN_P18,
-                MODEL_FAN_P30,
-                MODEL_FAN_XIAOMI_P30,
-                MODEL_FAN_P33,
-                MODEL_FAN_P39,
-                MODEL_FAN_P45,
-                MODEL_FAN_P76,
-                MODEL_FAN_P70,
-                MODEL_FAN_P85,
-                MODEL_FAN_P43,
-                MODEL_FAN_2LITE,
-                MODEL_FAN_LESHOW_SS4,
-                MODEL_FAN_1C,
-            ]
-        ),
+        vol.Optional(CONF_MODEL): vol.In(SUPPORTED_MODELS),
         vol.Optional(CONF_RETRIES, default=DEFAULT_RETRIES): cv.positive_int,
         vol.Optional(CONF_PRESET_MODES_OVERRIDE, default=None): vol.Any(
             None, [cv.string]
@@ -739,18 +743,10 @@ def _filter_request_fields(req):
 
 # pylint: disable=unused-argument
 async def async_setup_platform(hass, config, async_add_entities, discovery_info=None):
-    """Set up the miio fan device from config."""
-    if DATA_KEY not in hass.data:
-        hass.data[DATA_KEY] = {}
-
+    """Set up a fan from YAML."""
     host = config[CONF_HOST]
     token = config[CONF_TOKEN]
-    name = config[CONF_NAME]
     model = config.get(CONF_MODEL)
-    retries = config[CONF_RETRIES]
-    preset_modes_override = config.get(CONF_PRESET_MODES_OVERRIDE)
-
-    _LOGGER.info("Initializing with host %s (token %s...)", host, token[:5])
     unique_id = None
 
     if model is None:
@@ -767,6 +763,28 @@ async def async_setup_platform(hass, config, async_add_entities, discovery_info=
             )
         except DeviceException as ex:
             raise PlatformNotReady from ex
+
+    return _async_add_fan(hass, config, async_add_entities, model, unique_id)
+
+
+async def async_setup_entry(
+    hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
+) -> None:
+    """Set up a fan from a UI config entry."""
+    if not _async_add_fan(
+        hass, entry.data, async_add_entities, entry.data[CONF_MODEL], entry.unique_id
+    ):
+        raise ConfigEntryError("Could not set up Xiaomi fan")
+
+
+@callback
+def _async_add_fan(hass, config, async_add_entities, model, unique_id):
+    """Create the entity for either setup path."""
+    host = config[CONF_HOST]
+    token = config[CONF_TOKEN]
+    name = config[CONF_NAME]
+    retries = config.get(CONF_RETRIES, DEFAULT_RETRIES)
+    preset_modes_override = config.get(CONF_PRESET_MODES_OVERRIDE)
 
     if model in [
         MODEL_FAN_V2,
@@ -867,8 +885,16 @@ async def async_setup_platform(hass, config, async_add_entities, discovery_info=
         )
         return False
 
-    hass.data[DATA_KEY][host] = device
+    if DATA_KEY not in hass.data:
+        hass.data[DATA_KEY] = {}
+        _async_register_services(hass)
     async_add_entities([device], update_before_add=True)
+    return True
+
+
+@callback
+def _async_register_services(hass):
+    """Register services shared by YAML and UI fans."""
 
     async def async_service_handler(service):
         """Map services to methods on XiaomiFan."""
@@ -884,7 +910,7 @@ async def async_setup_platform(hass, config, async_add_entities, discovery_info=
                 if device.entity_id in entity_ids
             ]
         else:
-            devices = hass.data[DATA_KEY].values()
+            devices = list(hass.data[DATA_KEY].values())
 
         update_tasks = []
         for device in devices:
@@ -923,6 +949,25 @@ class XiaomiGenericDevice(FanEntity):
         self._state_attrs = {ATTR_MODEL: self._model}
         self._device_features = FEATURE_SET_BUZZER
         self._skip_update = False
+
+        if unique_id is not None:
+            self._attr_device_info = DeviceInfo(
+                identifiers={(DOMAIN, unique_id)}, name=name, model=model
+            )
+
+    async def async_added_to_hass(self) -> None:
+        """Track active entities and drop them from services on removal."""
+        await super().async_added_to_hass()
+        devices = self.hass.data[DATA_KEY]
+        host = self._device.ip
+        devices[host] = self
+
+        @callback
+        def remove_device() -> None:
+            if devices.get(host) is self:
+                devices.pop(host)
+
+        self.async_on_remove(remove_device)
 
     @property
     def supported_features(self):

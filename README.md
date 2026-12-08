@@ -8,8 +8,6 @@
 
 This is a custom component for home assistant to integrate the Xiaomi Mi Smart Fan.
 
-Please follow the instructions on [Retrieving the Access Token](https://www.home-assistant.io/integrations/xiaomi_miio/#xiaomi-cloud-tokens-extractor) to get the API token to use in the configuration.yaml file.
-
 Credits: Thanks to [Rytilahti](https://github.com/rytilahti/python-miio) for all the work.
 
 ## Supported devices
@@ -101,11 +99,22 @@ Credits: Thanks to [Rytilahti](https://github.com/rytilahti/python-miio) for all
 
 ## Install
 
-You can install this custom component via [HACS](https://hacs.xyz/). Search for 'Xiaomi Mi Smart Pedestal Fan Integration' at the integration page of HACS. Alternatively, you can install it manually by copying the custom_components folder to your Home Assistant configuration folder.
+To install this branch, download its source and copy `custom_components/xiaomi_miio_fan` into the `custom_components` directory of your Home Assistant configuration.
 
-As next step you have to setup the custom component at your `configuration.yaml`. This custom component doesn't provide a `config-flow` right now. A restart of Home Assistant is required afterwards.
+Restart Home Assistant after installing or updating the custom component.
 
 ## Setup
+
+In Home Assistant, open **Settings → Devices & services → Add integration** and search for **Xiaomi Mi Smart Pedestal Fan**. Choose how to set up the fan.
+
+- **Get the token from Xiaomi Home**. Select the same region as the fan in the Xiaomi Home app. Open Xiaomi's QR code, scan it and approve sign-in. Return to Home Assistant, submit the form, then choose your fan and confirm its local IP address. This step needs internet access to Xiaomi. Home Assistant saves the chosen fan's local token for control over your network.
+- **Enter a token**. Enter the fan's local IP address and its 32-character token. If needed, use the instructions for [retrieving the access token](https://www.home-assistant.io/integrations/xiaomi_miio/#xiaomi-cloud-tokens-extractor). You can give the fan a name and select a model if automatic detection fails.
+
+To update the address, token, name, or model later, open the integration entry's menu and select **Reconfigure**. The QR login is adapted from [Xiaomi Cloud Tokens Extractor](https://github.com/PiotrMachowski/Xiaomi-cloud-tokens-extractor).
+
+### YAML configuration
+
+Existing YAML configuration continues to work, including advanced options such as `preset_modes_override`. To move a fan from YAML to the UI, remove its YAML entry, restart Home Assistant, then add the fan through the integration. Check the entity ID after switching if you use it in automations.
 
 ```yaml
 # configuration.yaml

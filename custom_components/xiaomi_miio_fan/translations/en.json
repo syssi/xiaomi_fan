@@ -1,0 +1,97 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add a Xiaomi fan",
+        "menu_options": {
+          "manual": "Enter a token",
+          "cloud": "Get the token from Xiaomi Home"
+        }
+      },
+      "manual": {
+        "title": "Add a Xiaomi fan",
+        "description": "Enter the fan's local IP address and its 32-character device token.",
+        "data": {
+          "host": "IP address or hostname",
+          "token": "Device token",
+          "name": "Name",
+          "model_override": "Model"
+        }
+      },
+      "cloud": {
+        "title": "Select your Xiaomi Home region",
+        "description": "Select the region used in the Xiaomi Home app for this fan.",
+        "data": {
+          "region": "Region"
+        }
+      },
+      "cloud_login": {
+        "title": "Approve sign-in with Xiaomi",
+        "description": "[Open the Xiaomi QR code]({qr_url}), scan it and approve sign-in. Then return here and submit."
+      },
+      "cloud_device": {
+        "title": "Select your fan",
+        "description": "Choose the fan to configure.",
+        "data": {
+          "cloud_device": "Fan"
+        }
+      },
+      "cloud_confirm": {
+        "title": "Confirm local connection",
+        "description": "Check the address used to reach the fan from Home Assistant.",
+        "data": {
+          "host": "IP address or hostname",
+          "name": "Name",
+          "model_override": "Model"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure the Xiaomi fan",
+        "description": "Leave the token blank to keep the current token.",
+        "data": {
+          "host": "IP address or hostname",
+          "token": "New device token",
+          "name": "Name",
+          "model_override": "Model"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not communicate with the fan. Check its address and token.",
+      "invalid_host": "Enter the fan's IP address or hostname.",
+      "invalid_token": "The token must contain 32 hexadecimal characters.",
+      "missing_mac": "The fan did not report a MAC address.",
+      "unsupported_model": "The reported model is unsupported. Select the model manually if it is listed.",
+      "cloud_unavailable": "Could not complete the request to Xiaomi. Try again or use the manual token option.",
+      "qr_expired": "The QR code expired. Submit to request a new code.",
+      "qr_pending": "Xiaomi is still waiting for approval. Scan the code, approve sign-in and submit again.",
+      "no_cloud_fans": "No compatible fans with a local token were found in this region."
+    },
+    "abort": {
+      "already_configured": "This fan is already configured.",
+      "already_configured_yaml": "This fan is configured in YAML. Remove its YAML entry and restart Home Assistant before adding it here.",
+      "different_device": "The address belongs to a different fan. Add it as a separate integration entry.",
+      "entry_not_found": "The configuration entry no longer exists.",
+      "reconfigure_successful": "The fan was reconfigured."
+    }
+  },
+  "selector": {
+    "model_override": {
+      "options": {
+        "auto": "Automatic detection"
+      }
+    },
+    "region": {
+      "options": {
+        "cn": "Mainland China",
+        "de": "Europe",
+        "us": "United States",
+        "ru": "Russia",
+        "tw": "Taiwan",
+        "sg": "Singapore",
+        "in": "India",
+        "i2": "India (i2)"
+      }
+    }
+  }
+}

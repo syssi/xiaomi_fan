@@ -1,0 +1,97 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Añadir un ventilador Xiaomi",
+        "menu_options": {
+          "manual": "Introducir un token",
+          "cloud": "Obtener el token desde Xiaomi Home"
+        }
+      },
+      "manual": {
+        "title": "Añadir un ventilador Xiaomi",
+        "description": "Introduce la dirección IP local del ventilador y su token de 32 caracteres.",
+        "data": {
+          "host": "Dirección IP o nombre de host",
+          "token": "Token del dispositivo",
+          "name": "Nombre",
+          "model_override": "Modelo"
+        }
+      },
+      "cloud": {
+        "title": "Seleccionar la región de Xiaomi Home",
+        "description": "Selecciona la región que usas en la app Xiaomi Home para este ventilador.",
+        "data": {
+          "region": "Región"
+        }
+      },
+      "cloud_login": {
+        "title": "Autorizar el inicio de sesión en Xiaomi",
+        "description": "[Abre el código QR de Xiaomi]({qr_url}), escanéalo y autoriza el inicio de sesión. Luego vuelve aquí y pulsa Enviar."
+      },
+      "cloud_device": {
+        "title": "Seleccionar un ventilador",
+        "description": "Elige el ventilador que quieres configurar.",
+        "data": {
+          "cloud_device": "Ventilador"
+        }
+      },
+      "cloud_confirm": {
+        "title": "Confirmar la conexión local",
+        "description": "Comprueba la dirección que usará Home Assistant para comunicarse con el ventilador.",
+        "data": {
+          "host": "Dirección IP o nombre de host",
+          "name": "Nombre",
+          "model_override": "Modelo"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigurar el ventilador Xiaomi",
+        "description": "Deja el token en blanco para conservar el actual.",
+        "data": {
+          "host": "Dirección IP o nombre de host",
+          "token": "Nuevo token del dispositivo",
+          "name": "Nombre",
+          "model_override": "Modelo"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "No se pudo comunicar con el ventilador. Comprueba la dirección y el token.",
+      "invalid_host": "Introduce la dirección IP o el nombre de host del ventilador.",
+      "invalid_token": "El token debe contener 32 caracteres hexadecimales.",
+      "missing_mac": "El ventilador no informó de su dirección MAC.",
+      "unsupported_model": "El modelo detectado no es compatible. Selecciónalo manualmente si aparece en la lista.",
+      "cloud_unavailable": "No se pudo completar la solicitud a Xiaomi. Inténtalo de nuevo o usa el token manual.",
+      "qr_expired": "El código QR caducó. Pulsa Enviar para solicitar otro.",
+      "qr_pending": "Xiaomi sigue esperando autorización. Escanea el código, autoriza el inicio de sesión y vuelve a pulsar Enviar.",
+      "no_cloud_fans": "No se encontraron ventiladores compatibles con token local en esta región."
+    },
+    "abort": {
+      "already_configured": "Este ventilador ya está configurado.",
+      "already_configured_yaml": "Este ventilador está configurado en YAML. Elimina su entrada de YAML y reinicia Home Assistant antes de añadirlo aquí.",
+      "different_device": "La dirección pertenece a otro ventilador. Añádelo como una entrada de integración independiente.",
+      "entry_not_found": "La entrada de configuración ya no existe.",
+      "reconfigure_successful": "Se reconfiguró el ventilador."
+    }
+  },
+  "selector": {
+    "model_override": {
+      "options": {
+        "auto": "Detección automática"
+      }
+    },
+    "region": {
+      "options": {
+        "cn": "China continental",
+        "de": "Europa",
+        "us": "Estados Unidos",
+        "ru": "Rusia",
+        "tw": "Taiwán",
+        "sg": "Singapur",
+        "in": "India",
+        "i2": "India (i2)"
+      }
+    }
+  }
+}
