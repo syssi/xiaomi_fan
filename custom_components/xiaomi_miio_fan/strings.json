@@ -1,4 +1,264 @@
 {
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Add a Xiaomi fan",
+        "description": "How do you want to add the fan? With the Xiaomi account, the IP address and the token of the fan are fetched automatically, no extra tools are needed.",
+        "menu_options": {
+          "qr_login": "Log in to the Xiaomi account with a QR code (recommended)",
+          "cloud_login": "Log in to the Xiaomi account with e-mail and password",
+          "manual": "Enter the IP address and token manually"
+        }
+      },
+      "discovery_confirm": {
+        "title": "Xiaomi fan found",
+        "description": "Found **{model}** at {host}. To control it, Home Assistant needs its token, which can be fetched from the Xiaomi account.",
+        "menu_options": {
+          "qr_login": "Log in to the Xiaomi account with a QR code (recommended)",
+          "cloud_login": "Log in to the Xiaomi account with e-mail and password",
+          "manual": "Enter the token manually"
+        }
+      },
+      "qr_login": {
+        "title": "Log in with a QR code"
+      },
+      "qr_expired": {
+        "title": "QR code expired",
+        "description": "The login was not confirmed in time.",
+        "menu_options": {
+          "qr_login": "Show a new QR code",
+          "manual": "Enter the IP address and token manually"
+        }
+      },
+      "cloud_login": {
+        "title": "Xiaomi account",
+        "description": "Log in with the account the fan is added to in the Xiaomi Home (Mi Home) app. The password is only used for this login and is not stored.",
+        "data": {
+          "username": "E-mail, phone number or Xiaomi ID",
+          "password": "Password"
+        }
+      },
+      "cloud_2fa": {
+        "title": "Verification code",
+        "description": "Xiaomi sent a verification code to the e-mail address of the account (check the spam folder too). Enter it here.",
+        "data": {
+          "code": "Code"
+        }
+      },
+      "select_device": {
+        "title": "Choose the fan",
+        "description": "Fans of your Xiaomi account which this integration supports.",
+        "data": {
+          "device": "Fan"
+        }
+      },
+      "cloud_host": {
+        "title": "The fan does not respond",
+        "description": "**{name}** does not respond at this IP address. Check that it is on and in the same network as Home Assistant, or enter its current IP address.\n\nToken of the fan: `{token}`",
+        "data": {
+          "host": "IP address"
+        }
+      },
+      "manual": {
+        "title": "IP address and token",
+        "description": "The token is a 32 characters long hexadecimal key of the fan.",
+        "data": {
+          "host": "IP address",
+          "token": "Token",
+          "name": "Name",
+          "model": "Model"
+        },
+        "data_description": {
+          "name": "Optional, the model name is used otherwise.",
+          "model": "Leave empty to detect the model automatically."
+        }
+      },
+      "reconfigure": {
+        "title": "Change the IP address or token",
+        "data": {
+          "host": "IP address",
+          "token": "Token"
+        }
+      }
+    },
+    "progress": {
+      "qr_login": "Scan this QR code with the **Xiaomi Home** (Mi Home) app and confirm the login in the app:\n\n![QR code]({qr_image})\n\nOr [open the Xiaomi login page]({login_url}) and log in there. The setup continues automatically once the login is confirmed."
+    },
+    "error": {
+      "cannot_connect": "The fan does not respond. Check the IP address and that the fan is on and in the same network.",
+      "invalid_token": "The fan responds, but does not accept the token.",
+      "invalid_token_format": "The token has to be 32 hexadecimal characters.",
+      "unsupported_model": "The model {model} is not supported by this integration.",
+      "invalid_auth": "Wrong e-mail, phone number, Xiaomi ID or password.",
+      "captcha_required": "Xiaomi asks for a captcha. Log in with the QR code instead.",
+      "invalid_code": "The code is wrong or expired.",
+      "cloud_connection_error": "The Xiaomi account could not be reached. Try it again, or log in with the QR code."
+    },
+    "abort": {
+      "already_configured": "This fan is already configured.",
+      "cloud_connection_error": "The Xiaomi account could not be reached. Try it again later. A DNS ad blocker (AdGuard, Pi-hole) may block the Xiaomi servers.",
+      "no_supported_devices": "No supported fan was found in the Xiaomi account. Fans found: {models}",
+      "not_xiaomi_miio": "The discovered device is not a Xiaomi miIO device.",
+      "not_supported": "The discovered model is not supported by this integration.",
+      "unsupported_model": "The model of the fan is not supported by this integration.",
+      "wrong_device": "A different fan responds at this address.",
+      "reconfigure_successful": "The IP address and token were changed.",
+      "all_configured": "All supported fans of the Xiaomi account are already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Fan options",
+        "data": {
+          "scan_interval": "Polling interval",
+          "retries": "Failed polls before the fan is shown unavailable",
+          "use_preset_modes_override": "Use a custom list of preset modes",
+          "preset_modes_override": "Preset modes"
+        },
+        "data_description": {
+          "use_preset_modes_override": "Same as preset_modes_override of the YAML configuration. Can hide the preset modes (e.g. for HomeKit) when the list is empty."
+        }
+      }
+    }
+  },
+  "entity": {
+    "fan": {
+      "fan": {
+        "state_attributes": {
+          "direction": {
+            "name": "Turn",
+            "state": {
+              "forward": "Left",
+              "reverse": "Right"
+            }
+          }
+        }
+      },
+      "fan_vertical": {
+        "state_attributes": {
+          "direction": {
+            "name": "Vertical oscillation",
+            "state": {
+              "forward": "On",
+              "reverse": "Off"
+            }
+          }
+        }
+      }
+    },
+    "switch": {
+      "oscillation": {
+        "name": "Oscillation"
+      },
+      "natural_mode": {
+        "name": "Natural wind"
+      },
+      "vertical_oscillation": {
+        "name": "Vertical oscillation"
+      },
+      "anion": {
+        "name": "Ionizer"
+      },
+      "air_cooler": {
+        "name": "Evaporative cooling"
+      },
+      "child_lock": {
+        "name": "Child lock"
+      },
+      "buzzer": {
+        "name": "Buzzer"
+      },
+      "led": {
+        "name": "LED"
+      }
+    },
+    "select": {
+      "oscillation_angle": {
+        "name": "Oscillation angle"
+      },
+      "vertical_oscillation_angle": {
+        "name": "Vertical oscillation angle"
+      },
+      "led_brightness": {
+        "name": "LED brightness",
+        "state": {
+          "bright": "Bright",
+          "dim": "Dim",
+          "off": "Off"
+        }
+      }
+    },
+    "number": {
+      "speed": {
+        "name": "Speed"
+      },
+      "delay_off": {
+        "name": "Off timer"
+      },
+      "oscillation_angle": {
+        "name": "Oscillation angle"
+      },
+      "led_brightness_level": {
+        "name": "LED brightness"
+      }
+    },
+    "button": {
+      "turn_left": {
+        "name": "Turn left"
+      },
+      "turn_right": {
+        "name": "Turn right"
+      },
+      "turn_up": {
+        "name": "Turn up"
+      },
+      "turn_down": {
+        "name": "Turn down"
+      }
+    },
+    "sensor": {
+      "use_time": {
+        "name": "Operating time"
+      },
+      "battery_charge": {
+        "name": "Battery charging"
+      },
+      "battery_state": {
+        "name": "Battery state"
+      },
+      "button_pressed": {
+        "name": "Last pressed button"
+      }
+    },
+    "binary_sensor": {
+      "water_tank_empty": {
+        "name": "Water tank empty"
+      },
+      "ac_power": {
+        "name": "Power supply"
+      },
+      "error_detected": {
+        "name": "Fault"
+      }
+    }
+  },
+  "exceptions": {
+    "command_failed": {
+      "message": "The fan did not accept the command."
+    }
+  },
+  "issues": {
+    "deprecated_yaml": {
+      "title": "Fan {name} moved to the UI",
+      "description": "The fan {name} ({host}) from configuration.yaml was imported into the UI. It keeps its entity ID, attributes and services, so automations work unchanged.\n\nRemove the `xiaomi_miio_fan` platform entry from configuration.yaml and restart Home Assistant. From now on the fan is managed in Settings → Devices & services."
+    },
+    "deprecated_yaml_import_failed": {
+      "title": "Fan {name} could not be imported",
+      "description": "The fan {name} ({host}) from configuration.yaml could not be imported into the UI ({reason}). Fix the problem and restart Home Assistant, or add the fan in Settings → Devices & services and remove it from configuration.yaml."
+    }
+  },
   "services": {
     "fan_set_buzzer_on": {
       "name": "Set buzzer on",

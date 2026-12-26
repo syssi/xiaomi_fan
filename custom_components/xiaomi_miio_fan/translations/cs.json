@@ -1,0 +1,468 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Přidat ventilátor Xiaomi",
+        "description": "Jak chcete ventilátor přidat? Přes účet Xiaomi se IP adresa a token ventilátoru načtou automaticky, žádné další nástroje nejsou potřeba.",
+        "menu_options": {
+          "qr_login": "Přihlásit se k účtu Xiaomi QR kódem (doporučeno)",
+          "cloud_login": "Přihlásit se k účtu Xiaomi e-mailem a heslem",
+          "manual": "Zadat IP adresu a token ručně"
+        }
+      },
+      "discovery_confirm": {
+        "title": "Nalezen ventilátor Xiaomi",
+        "description": "Na adrese {host} byl nalezen **{model}**. Home Assistant k jeho ovládání potřebuje token, který lze načíst z účtu Xiaomi.",
+        "menu_options": {
+          "qr_login": "Přihlásit se k účtu Xiaomi QR kódem (doporučeno)",
+          "cloud_login": "Přihlásit se k účtu Xiaomi e-mailem a heslem",
+          "manual": "Zadat token ručně"
+        }
+      },
+      "qr_login": {
+        "title": "Přihlášení QR kódem"
+      },
+      "qr_expired": {
+        "title": "Platnost QR kódu vypršela",
+        "description": "Přihlášení nebylo potvrzeno včas.",
+        "menu_options": {
+          "qr_login": "Zobrazit nový QR kód",
+          "manual": "Zadat IP adresu a token ručně"
+        }
+      },
+      "cloud_login": {
+        "title": "Účet Xiaomi",
+        "description": "Přihlaste se účtem, ve kterém máte ventilátor přidaný v aplikaci Xiaomi Home (Mi Home). Heslo se použije jen pro toto přihlášení a neukládá se.",
+        "data": {
+          "username": "E-mail, telefonní číslo nebo Xiaomi ID",
+          "password": "Heslo"
+        }
+      },
+      "cloud_2fa": {
+        "title": "Ověřovací kód",
+        "description": "Xiaomi poslal ověřovací kód na e-mail účtu (zkontrolujte i složku se spamem). Zadejte ho sem.",
+        "data": {
+          "code": "Kód"
+        }
+      },
+      "select_device": {
+        "title": "Výběr ventilátoru",
+        "description": "Ventilátory z vašeho účtu Xiaomi, které tato integrace podporuje.",
+        "data": {
+          "device": "Ventilátor"
+        }
+      },
+      "cloud_host": {
+        "title": "Ventilátor neodpovídá",
+        "description": "**{name}** na této IP adrese neodpovídá. Zkontrolujte, že je zapnutý a ve stejné síti jako Home Assistant, případně zadejte jeho aktuální IP adresu.\n\nToken ventilátoru: `{token}`",
+        "data": {
+          "host": "IP adresa"
+        }
+      },
+      "manual": {
+        "title": "IP adresa a token",
+        "description": "Token je 32 znaků dlouhý hexadecimální klíč ventilátoru.",
+        "data": {
+          "host": "IP adresa",
+          "token": "Token",
+          "name": "Název",
+          "model": "Model"
+        },
+        "data_description": {
+          "name": "Nepovinné, jinak se použije název modelu.",
+          "model": "Nechte prázdné pro automatické rozpoznání modelu."
+        }
+      },
+      "reconfigure": {
+        "title": "Změna IP adresy nebo tokenu",
+        "data": {
+          "host": "IP adresa",
+          "token": "Token"
+        }
+      }
+    },
+    "progress": {
+      "qr_login": "Naskenujte tento QR kód v aplikaci **Xiaomi Home** (Mi Home) a potvrďte v ní přihlášení:\n\n![QR kód]({qr_image})\n\nNebo [otevřete přihlašovací stránku Xiaomi]({login_url}) a přihlaste se tam. Jakmile přihlášení potvrdíte, nastavení pokračuje samo."
+    },
+    "error": {
+      "cannot_connect": "Ventilátor neodpovídá. Zkontrolujte IP adresu a že je ventilátor zapnutý a ve stejné síti.",
+      "invalid_token": "Ventilátor odpovídá, ale token nepřijímá.",
+      "invalid_token_format": "Token musí mít 32 hexadecimálních znaků.",
+      "unsupported_model": "Model {model} tato integrace nepodporuje.",
+      "invalid_auth": "Chybný e-mail, telefonní číslo, Xiaomi ID nebo heslo.",
+      "captcha_required": "Xiaomi vyžaduje opsání captchy. Přihlaste se místo toho QR kódem.",
+      "invalid_code": "Kód je chybný nebo jeho platnost vypršela.",
+      "cloud_connection_error": "Nepodařilo se spojit s účtem Xiaomi. Zkuste to znovu nebo se přihlaste QR kódem."
+    },
+    "abort": {
+      "already_configured": "Tento ventilátor už je nastavený.",
+      "all_configured": "Všechny podporované ventilátory z účtu Xiaomi už jsou nastavené.",
+      "cloud_connection_error": "Nepodařilo se spojit s účtem Xiaomi. Zkuste to později. Servery Xiaomi může blokovat i DNS blokátor reklam (AdGuard, Pi-hole).",
+      "no_supported_devices": "V účtu Xiaomi nebyl nalezen žádný podporovaný ventilátor. Nalezené ventilátory: {models}",
+      "not_xiaomi_miio": "Nalezené zařízení není zařízení Xiaomi miIO.",
+      "not_supported": "Nalezený model tato integrace nepodporuje.",
+      "unsupported_model": "Model ventilátoru tato integrace nepodporuje.",
+      "wrong_device": "Na této adrese odpovídá jiný ventilátor.",
+      "reconfigure_successful": "IP adresa a token byly změněny."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Nastavení ventilátoru",
+        "data": {
+          "scan_interval": "Interval dotazování",
+          "retries": "Počet neúspěšných dotazů, než se ventilátor zobrazí jako nedostupný",
+          "use_preset_modes_override": "Použít vlastní seznam předvoleb",
+          "preset_modes_override": "Předvolby"
+        },
+        "data_description": {
+          "use_preset_modes_override": "Odpovídá volbě preset_modes_override z YAML konfigurace. Prázdný seznam předvolby skryje (např. pro HomeKit)."
+        }
+      }
+    }
+  },
+  "entity": {
+    "fan": {
+      "fan": {
+        "state_attributes": {
+          "direction": {
+            "name": "Natočení",
+            "state": {
+              "forward": "Doleva",
+              "reverse": "Doprava"
+            }
+          }
+        }
+      },
+      "fan_vertical": {
+        "state_attributes": {
+          "direction": {
+            "name": "Vertikální oscilace",
+            "state": {
+              "forward": "Zapnuto",
+              "reverse": "Vypnuto"
+            }
+          }
+        }
+      }
+    },
+    "switch": {
+      "oscillation": {
+        "name": "Oscilace"
+      },
+      "natural_mode": {
+        "name": "Přirozený vítr"
+      },
+      "vertical_oscillation": {
+        "name": "Vertikální oscilace"
+      },
+      "anion": {
+        "name": "Ionizátor"
+      },
+      "air_cooler": {
+        "name": "Odpařovací chlazení"
+      },
+      "child_lock": {
+        "name": "Dětský zámek"
+      },
+      "buzzer": {
+        "name": "Zvuková signalizace"
+      },
+      "led": {
+        "name": "Kontrolka"
+      }
+    },
+    "select": {
+      "oscillation_angle": {
+        "name": "Úhel oscilace"
+      },
+      "vertical_oscillation_angle": {
+        "name": "Úhel vertikální oscilace"
+      },
+      "led_brightness": {
+        "name": "Jas kontrolky",
+        "state": {
+          "bright": "Jasná",
+          "dim": "Tlumená",
+          "off": "Vypnutá"
+        }
+      }
+    },
+    "number": {
+      "speed": {
+        "name": "Rychlost"
+      },
+      "delay_off": {
+        "name": "Časovač vypnutí"
+      },
+      "oscillation_angle": {
+        "name": "Úhel oscilace"
+      },
+      "led_brightness_level": {
+        "name": "Jas kontrolky"
+      }
+    },
+    "button": {
+      "turn_left": {
+        "name": "Natočit doleva"
+      },
+      "turn_right": {
+        "name": "Natočit doprava"
+      },
+      "turn_up": {
+        "name": "Natočit nahoru"
+      },
+      "turn_down": {
+        "name": "Natočit dolů"
+      }
+    },
+    "sensor": {
+      "use_time": {
+        "name": "Doba provozu"
+      },
+      "battery_charge": {
+        "name": "Nabíjení baterie"
+      },
+      "battery_state": {
+        "name": "Stav baterie"
+      },
+      "button_pressed": {
+        "name": "Poslední stisknuté tlačítko"
+      }
+    },
+    "binary_sensor": {
+      "water_tank_empty": {
+        "name": "Prázdná nádržka na vodu"
+      },
+      "ac_power": {
+        "name": "Napájení ze sítě"
+      },
+      "error_detected": {
+        "name": "Porucha"
+      }
+    }
+  },
+  "exceptions": {
+    "command_failed": {
+      "message": "Ventilátor příkaz nepřijal."
+    }
+  },
+  "issues": {
+    "deprecated_yaml": {
+      "title": "Ventilátor {name} byl převeden do UI",
+      "description": "Ventilátor {name} ({host}) z configuration.yaml byl importován do UI. Zachoval si entity ID, atributy i služby, takže automatizace fungují beze změny.\n\nOdstraňte z configuration.yaml záznam s platformou `xiaomi_miio_fan` a restartujte Home Assistant. Ventilátor se od teď spravuje v Nastavení → Zařízení a služby."
+    },
+    "deprecated_yaml_import_failed": {
+      "title": "Ventilátor {name} se nepodařilo importovat",
+      "description": "Ventilátor {name} ({host}) z configuration.yaml se nepodařilo importovat do UI ({reason}). Opravte problém a restartujte Home Assistant, nebo ventilátor přidejte v Nastavení → Zařízení a služby a z configuration.yaml ho odstraňte."
+    }
+  },
+  "services": {
+    "fan_set_buzzer_on": {
+      "name": "Zapnout zvukovou signalizaci",
+      "description": "Zapne pípání ventilátoru.",
+      "fields": {
+        "entity_id": {
+          "name": "Entita",
+          "description": "Ventilátor Xiaomi, na který se akce použije (bez zadání všechny)."
+        }
+      }
+    },
+    "fan_set_buzzer_off": {
+      "name": "Vypnout zvukovou signalizaci",
+      "description": "Vypne pípání ventilátoru.",
+      "fields": {
+        "entity_id": {
+          "name": "Entita",
+          "description": "Ventilátor Xiaomi, na který se akce použije (bez zadání všechny)."
+        }
+      }
+    },
+    "fan_set_child_lock_on": {
+      "name": "Zapnout dětský zámek",
+      "description": "Zamkne tlačítka ventilátoru.",
+      "fields": {
+        "entity_id": {
+          "name": "Entita",
+          "description": "Ventilátor Xiaomi, na který se akce použije (bez zadání všechny)."
+        }
+      }
+    },
+    "fan_set_child_lock_off": {
+      "name": "Vypnout dětský zámek",
+      "description": "Odemkne tlačítka ventilátoru.",
+      "fields": {
+        "entity_id": {
+          "name": "Entita",
+          "description": "Ventilátor Xiaomi, na který se akce použije (bez zadání všechny)."
+        }
+      }
+    },
+    "fan_set_led_brightness": {
+      "name": "Nastavit jas kontrolky",
+      "description": "Nastaví jas kontrolky.",
+      "fields": {
+        "entity_id": {
+          "name": "Entita",
+          "description": "Ventilátor Xiaomi, na který se akce použije (bez zadání všechny)."
+        },
+        "brightness": {
+          "name": "Jas",
+          "description": "Jas (0 = jasná, 1 = tlumená, 2 = vypnutá)"
+        }
+      }
+    },
+    "fan_set_raw_led_brightness": {
+      "name": "Nastavit jas kontrolky (0–100)",
+      "description": "Nastaví přesný jas kontrolky.",
+      "fields": {
+        "entity_id": {
+          "name": "Entita",
+          "description": "Ventilátor Xiaomi, na který se akce použije (bez zadání všechny)."
+        },
+        "brightness": {
+          "name": "Jas",
+          "description": "Jas 0–100."
+        }
+      }
+    },
+    "fan_set_natural_mode_on": {
+      "name": "Zapnout přirozený vítr",
+      "description": "Zapne režim přirozeného větru.",
+      "fields": {
+        "entity_id": {
+          "name": "Entita",
+          "description": "Ventilátor Xiaomi, na který se akce použije (bez zadání všechny)."
+        }
+      }
+    },
+    "fan_set_natural_mode_off": {
+      "name": "Vypnout přirozený vítr",
+      "description": "Vypne režim přirozeného větru.",
+      "fields": {
+        "entity_id": {
+          "name": "Entita",
+          "description": "Ventilátor Xiaomi, na který se akce použije (bez zadání všechny)."
+        }
+      }
+    },
+    "fan_set_anion_on": {
+      "name": "Zapnout ionizátor",
+      "description": "Zapne ionizátor.",
+      "fields": {
+        "entity_id": {
+          "name": "Entita",
+          "description": "Ventilátor Xiaomi, na který se akce použije (bez zadání všechny)."
+        }
+      }
+    },
+    "fan_set_anion_off": {
+      "name": "Vypnout ionizátor",
+      "description": "Vypne ionizátor.",
+      "fields": {
+        "entity_id": {
+          "name": "Entita",
+          "description": "Ventilátor Xiaomi, na který se akce použije (bez zadání všechny)."
+        }
+      }
+    },
+    "fan_set_air_cooler_on": {
+      "name": "Zapnout odpařovací chlazení",
+      "description": "Zapne chlazení vodou.",
+      "fields": {
+        "entity_id": {
+          "name": "Entita",
+          "description": "Ventilátor Xiaomi, na který se akce použije (bez zadání všechny)."
+        }
+      }
+    },
+    "fan_set_air_cooler_off": {
+      "name": "Vypnout odpařovací chlazení",
+      "description": "Vypne chlazení vodou.",
+      "fields": {
+        "entity_id": {
+          "name": "Entita",
+          "description": "Ventilátor Xiaomi, na který se akce použije (bez zadání všechny)."
+        }
+      }
+    },
+    "fan_set_oscillation_angle": {
+      "name": "Nastavit úhel oscilace",
+      "description": "Nastaví úhel oscilace.",
+      "fields": {
+        "entity_id": {
+          "name": "Entita",
+          "description": "Ventilátor Xiaomi, na který se akce použije (bez zadání všechny)."
+        },
+        "angle": {
+          "name": "Úhel",
+          "description": "Podporované úhly jsou 30, 60, 90, 120, 140 nebo 150 stupňů."
+        }
+      }
+    },
+    "fan_set_delay_off": {
+      "name": "Nastavit časovač vypnutí",
+      "description": "Nastaví, za jak dlouho se ventilátor vypne.",
+      "fields": {
+        "entity_id": {
+          "name": "Entita",
+          "description": "Ventilátor Xiaomi, na který se akce použije (bez zadání všechny)."
+        },
+        "delay_off_countdown": {
+          "name": "Časovač vypnutí",
+          "description": "Čas v minutách (0 časovač zruší)."
+        }
+      }
+    },
+    "fan_set_vertical_oscillation_on": {
+      "name": "Zapnout vertikální oscilaci",
+      "description": "Zapne vertikální oscilaci (jen P70, P76, SS310 a P28).",
+      "fields": {
+        "entity_id": {
+          "name": "Entita",
+          "description": "Ventilátor Xiaomi, na který se akce použije (bez zadání všechny)."
+        }
+      }
+    },
+    "fan_set_vertical_oscillation_off": {
+      "name": "Vypnout vertikální oscilaci",
+      "description": "Vypne vertikální oscilaci (jen P70, P76, SS310 a P28).",
+      "fields": {
+        "entity_id": {
+          "name": "Entita",
+          "description": "Ventilátor Xiaomi, na který se akce použije (bez zadání všechny)."
+        }
+      }
+    },
+    "fan_turn": {
+      "name": "Natočit",
+      "description": "Natočí ventilátor daným směrem (P30, P45, P70, P76, P85, P43 a P51).",
+      "fields": {
+        "entity_id": {
+          "name": "Entita",
+          "description": "Ventilátor Xiaomi, na který se akce použije (bez zadání všechny)."
+        },
+        "direction": {
+          "name": "Směr",
+          "description": "left (doleva) nebo right (doprava); up a down jen u P70 a P76."
+        }
+      }
+    },
+    "fan_set_vertical_oscillation_angle": {
+      "name": "Nastavit úhel vertikální oscilace",
+      "description": "Nastaví úhel vertikální oscilace (jen P70, P76 a P28).",
+      "fields": {
+        "entity_id": {
+          "name": "Entita",
+          "description": "Ventilátor Xiaomi, na který se akce použije (bez zadání všechny)."
+        },
+        "vertical_angle": {
+          "name": "Úhel",
+          "description": "Podporované úhly jsou 30, 60, 90 nebo 100 stupňů."
+        }
+      }
+    }
+  }
+}

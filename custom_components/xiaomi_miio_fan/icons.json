@@ -1,0 +1,197 @@
+{
+  "entity": {
+    "fan": {
+      "fan": {
+        "default": "mdi:fan",
+        "state": {
+          "off": "mdi:fan-off"
+        },
+        "state_attributes": {
+          "direction": {
+            "default": "mdi:rotate-3d-variant",
+            "state": {
+              "forward": "mdi:arrow-left-bold",
+              "reverse": "mdi:arrow-right-bold"
+            }
+          }
+        }
+      },
+      "fan_vertical": {
+        "default": "mdi:fan",
+        "state": {
+          "off": "mdi:fan-off"
+        },
+        "state_attributes": {
+          "direction": {
+            "default": "mdi:arrow-up-down",
+            "state": {
+              "forward": "mdi:arrow-up-down",
+              "reverse": "mdi:arrow-up-down-bold-outline"
+            }
+          }
+        }
+      }
+    },
+    "switch": {
+      "oscillation": {
+        "default": "mdi:arrow-oscillating-off",
+        "state": {
+          "on": "mdi:arrow-oscillating"
+        }
+      },
+      "natural_mode": {
+        "default": "mdi:leaf"
+      },
+      "vertical_oscillation": {
+        "default": "mdi:arrow-up-down"
+      },
+      "anion": {
+        "default": "mdi:shimmer"
+      },
+      "air_cooler": {
+        "default": "mdi:snowflake"
+      },
+      "child_lock": {
+        "default": "mdi:lock-open-variant",
+        "state": {
+          "on": "mdi:lock"
+        }
+      },
+      "buzzer": {
+        "default": "mdi:volume-off",
+        "state": {
+          "on": "mdi:volume-high"
+        }
+      },
+      "led": {
+        "default": "mdi:led-off",
+        "state": {
+          "on": "mdi:led-on"
+        }
+      }
+    },
+    "select": {
+      "oscillation_angle": {
+        "default": "mdi:angle-acute"
+      },
+      "vertical_oscillation_angle": {
+        "default": "mdi:angle-acute"
+      },
+      "led_brightness": {
+        "default": "mdi:brightness-6"
+      }
+    },
+    "number": {
+      "speed": {
+        "default": "mdi:speedometer"
+      },
+      "delay_off": {
+        "default": "mdi:timer-outline"
+      },
+      "oscillation_angle": {
+        "default": "mdi:angle-acute"
+      },
+      "led_brightness_level": {
+        "default": "mdi:brightness-6"
+      }
+    },
+    "button": {
+      "turn_left": {
+        "default": "mdi:arrow-left-bold"
+      },
+      "turn_right": {
+        "default": "mdi:arrow-right-bold"
+      },
+      "turn_up": {
+        "default": "mdi:arrow-up-bold"
+      },
+      "turn_down": {
+        "default": "mdi:arrow-down-bold"
+      }
+    },
+    "sensor": {
+      "use_time": {
+        "default": "mdi:timer-sand"
+      },
+      "battery_charge": {
+        "default": "mdi:battery-charging"
+      },
+      "battery_state": {
+        "default": "mdi:battery"
+      },
+      "button_pressed": {
+        "default": "mdi:gesture-tap-button"
+      }
+    },
+    "binary_sensor": {
+      "water_tank_empty": {
+        "default": "mdi:water",
+        "state": {
+          "on": "mdi:water-off"
+        }
+      },
+      "ac_power": {
+        "default": "mdi:power-plug"
+      },
+      "error_detected": {
+        "default": "mdi:alert-circle-outline"
+      }
+    }
+  },
+  "services": {
+    "fan_set_buzzer_on": {
+      "service": "mdi:volume-high"
+    },
+    "fan_set_buzzer_off": {
+      "service": "mdi:volume-off"
+    },
+    "fan_set_child_lock_on": {
+      "service": "mdi:lock"
+    },
+    "fan_set_child_lock_off": {
+      "service": "mdi:lock-open-variant"
+    },
+    "fan_set_led_brightness": {
+      "service": "mdi:brightness-6"
+    },
+    "fan_set_raw_led_brightness": {
+      "service": "mdi:brightness-6"
+    },
+    "fan_set_natural_mode_on": {
+      "service": "mdi:leaf"
+    },
+    "fan_set_natural_mode_off": {
+      "service": "mdi:leaf-off"
+    },
+    "fan_set_anion_on": {
+      "service": "mdi:shimmer"
+    },
+    "fan_set_anion_off": {
+      "service": "mdi:shimmer"
+    },
+    "fan_set_air_cooler_on": {
+      "service": "mdi:snowflake"
+    },
+    "fan_set_air_cooler_off": {
+      "service": "mdi:snowflake-off"
+    },
+    "fan_set_oscillation_angle": {
+      "service": "mdi:angle-acute"
+    },
+    "fan_set_delay_off": {
+      "service": "mdi:timer-outline"
+    },
+    "fan_set_vertical_oscillation_on": {
+      "service": "mdi:arrow-up-down"
+    },
+    "fan_set_vertical_oscillation_off": {
+      "service": "mdi:arrow-up-down"
+    },
+    "fan_turn": {
+      "service": "mdi:rotate-left"
+    },
+    "fan_set_vertical_oscillation_angle": {
+      "service": "mdi:angle-acute"
+    }
+  }
+}
